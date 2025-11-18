@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Absensi Makan - Daarul 'Uluum Lido</title>
+    <!-- Memuat Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Memuat Font Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Script Lucide React dihapus karena tidak kompatibel dengan HTML biasa dan menyebabkan error -->
+    <!-- <script src="https://unpkg.com/lucide-react@0.395.0"></script> -->
+
+    <style>
+        /* Mengatur font default ke Inter */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8; /* Latar belakang abu-abu muda */
+        }
+        
+        /* Efek kedip untuk status "ONLINE" */
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+        .blink-online {
+            animation: blink 1.5s linear infinite;
+        }
+
+        /* Styling untuk log absensi */
+        #logContainer {
+            max-height: 300px; /* Batas ketinggian log */
+            overflow-y: auto; /* Scroll jika log penuh */
+            background-color: #1a202c; /* Latar belakang log yang gelap */
+            border: 1px solid #374151;
+        }
+        
+        /* Sembunyikan scrollbar tapi tetap bisa scroll */
+        #logContainer::-webkit-scrollbar {
+            display: none;
+        }
+        #logContainer {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+
+    <div class="container w-full max-w-4xl mx-auto">
+
+        <!-- ======================== Halaman Login ======================== -->
+        <div id="loginPage" class="bg-white p-8 rounded-2xl shadow-xl transition-all duration-300">
+            <div class="flex flex-col items-center mb-6">
+                <!-- Placeholder untuk Logo Pesantren (Inline SVG, tidak butuh Lucide) -->
+                <div class="w-20 h-20 bg-teal-600 rounded-full flex items-center justify-center mb-4">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline>
+                    </svg>
+                </div>
+                <h1 class="text-3xl font-bold text-gray-800">Pesantren Daarul 'Uluum Lido</h1>
+                <p class="text-lg text-gray-600">Sistem Absensi Makan</p>
+            </div>
+
+            <form id="loginForm" class="space-y-6">
+                <div>
+                    <label for="username" class="block text-sm font-medium text-gray-700">Username (Guru)</label>
+                    <input type="text" id="username" name="username" class="mt-1 block w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500" placeholder="Masukkan username" required>
+                </div>
+
+                <div>
+                    <label for="password" class="block text-sm font-medium text-gray-700">Password</label>
+                    <input type="password" id="password" name="password" class="mt-1 block w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500" placeholder="Masukkan password" required>
+                </div>
+                
+                <!-- Pesan Error Login -->
+                <p id="loginError" class="text-sm text-red-600 hidden">Username atau password salah.</p>
+
+                <button type
+                ="submit" class="w-full py-3 px-4 bg-teal-600 text-white font-semibold rounded-lg shadow-md hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 transition-transform transform hover:scale-105">
+                    Login
+                </button>
+            </form>
+        </div>
+
+        <!-- ======================== Halaman Dashboard (Absensi) ======================== -->
+        <div id="dashboardPage" class="hidden transition-all duration-300">
+            
+            <!-- Header Dashboard -->
+            <header class="bg-white shadow-lg rounded-2xl p-6 mb-6">
+                <div class="flex flex-col md:flex-row justify-between items-center">
+                    <!-- Kiri: Judul -->
+                    <div>
+                        <h1 class="text-3xl font-bold text-teal-700">Absensi Makan Santri</h1>
+                        <p class="text-lg text-gray-600">Pesantren Daarul 'Uluum Lido</p>
+                    </div>
+                    <!-- Kanan: Waktu dan Status -->
+                    <div class="text-right mt-4 md:mt-0">
+                        <div class="flex items-center justify-end gap-2 text-green-600">
+                            <span class="blink-online">●</span>
+                            <span class="font-semibold">ONLINE</span>
+                        </div>
+                        <div id="tanggalWaktu" class="text-xl font-semibold text-gray-700"></div>
+                        <p class="text-sm text-gray-500">Zona Waktu Indonesia Barat (WIB)</p>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Konten Utama Dashboard -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+                <!-- Kolom 1: Input Absensi (Tap ID) -->
+                <div class="lg:col-span-2 bg-white p-8 rounded-2xl shadow-xl">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-6">Scan atau Masukkan ID Santri</h2>
+                    <form id="absenForm">
+                        <label for="idSantriInput" class="block text-sm font-medium text-gray-700 mb-2">ID Card Santri</label>
+                        <input type="text" id="idSantriInput" class="mt-1 block w-full px-6 py-4 text-2xl bg-gray-50 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500" placeholder="Tempelkan ID Card..." autofocus>
+                        <!-- Tombol submit tersembunyi untuk handle 'Enter' -->
+                        <button type="submit" class="hidden">Submit</button>
+                    </form>
+                    
+                    <!-- Status/Hasil Absensi -->
+                    <div id="statusMessage" class="mt-6 p-6 rounded-lg transition-all duration-300 h-28 flex items-center justify-center">
+                        <p class="text-lg text-gray-500">Menunggu ID Santri...</p>
+                    </div>
+                    
+                    <button id="logoutButton" class="mt-6 w-full md:w-auto py-2 px-6 bg-red-600 text-white font-semibold rounded-lg shadow-md hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 transition-all">
+                        Logout
+                    </button>
+                </div>
+
+                <!-- Kolom 2: Log Absensi -->
+                <div class="bg-gray-800 text-white p-6 rounded-2xl shadow-xl flex flex-col">
+                    <h3 class="text-xl font-bold mb-4 text-teal-300">LOG_MAKAN_SANTRI (Real-time)</h3>
+                    <div id="logContainer" class="flex-grow space-y-3 p-4 rounded-lg">
+                        <!-- Log absensi akan muncul di sini -->
+                        <p class="text-gray-400 italic">Belum ada data absensi hari ini...</p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // URL Google Sheet (format CSV)
+        const googleSheetURL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSYLbwyS_IlmifxxFbLRIgC3gvaMoJ-eZWDPhbPlPgb-eSttIvEovN0WzxzzTX1uv7fPgcwaIIhFl_v/pub?gid=0&single=true&output=csv';
+        
+        // --- PERUBAHAN ---
+        // URL Google Apps Script Web App (diisi setelah Anda deploy script)
+        // Ikuti file 'instruksi_apps_script.txt' untuk mendapatkan URL ini.
+        const googleAppScriptURL = 'https://script.google.com/macros/s/AKfycbycciCxBlwi2Yri7SMVz5zfxkTeVApzsJAkQcBlxcWkCOPT4xty1jWWUfcGLk5wf7RJ/exec'; // <-- PENTING: PASTE URL WEB APP ANDA DI SINI
+
+        // Variabel global untuk menyimpan data santri (ID -> Nama)
+        let santriData = {};
+        
+        // Variabel untuk menyimpan status log
+        let logPertama = true;
+
+        // Referensi Elemen DOM
+        const loginPage = document.getElementById('loginPage');
+        const dashboardPage = document.getElementById('dashboardPage');
+        const loginForm = document.getElementById('loginForm');
+        const loginError = document.getElementById('loginError');
+        const absenForm = document.getElementById('absenForm');
+        const idSantriInput = document.getElementById('idSantriInput');
+        const statusMessage = document.getElementById('statusMessage');
+        const logContainer = document.getElementById('logContainer');
+        const tanggalWaktuEl = document.getElementById('tanggalWaktu');
+        const logoutButton = document.getElementById('logoutButton');
+
+        /**
+         * Fungsi untuk menampilkan halaman yang dipilih dan menyembunyikan yang lain
+         * @param {string} pageId ('loginPage' atau 'dashboardPage')
+         */
+        function showPage(pageId) {
+            if (pageId === 'loginPage') {
+                loginPage.classList.remove('hidden');
+                dashboardPage.classList.add('hidden');
+            } else if (pageId === 'dashboardPage') {
+                loginPage.classList.add('hidden');
+                dashboardPage.classList.remove('hidden');
+                // Fokus otomatis ke input ID saat dashboard muncul
+                idSantriInput.focus();
+            }
+        }
+
+        /**
+         * Fungsi untuk mengupdate waktu, hari, dan tanggal (WIB)
+         */
+        function updateTime() {
+            try {
+                const now = new Date();
+                const options = {
+                    timeZone: 'Asia/Jakarta',
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit'
+                };
+                const formatter = new Intl.DateTimeFormat('id-ID', options);
+                tanggalWaktuEl.textContent = formatter.format(now) + " WIB";
+            } catch (e) {
+                console.error("Error updating time:", e);
+                tanggalWaktuEl.textContent = "Gagal memuat waktu.";
+            }
+        }
+
+        /**
+         * Fungsi untuk mengambil dan mem-parsing data santri dari Google Sheet
+         */
+        async function fetchSantriData() {
+            try {
+                console.log("Mengambil data santri...");
+                const response = await fetch(googleSheetURL);
+                if (!response.ok) {
+                    throw new Error(`Network response was not ok: ${response.statusText}`);
+                }
+                const csvText = await response.text();
+                
+                // Parsing CSV
+                const lines = csvText.trim().split('\n');
+                // Skip header (baris pertama)
+                for (let i = 1; i < lines.length; i++) {
+                    const line = lines[i].trim();
+                    // Split berdasarkan koma, tapi hati-hati jika ada koma di dalam nama
+                    // Asumsi sederhana: ID,Nama
+                    const parts = line.split(',');
+                    if (parts.length >= 2) {
+                        const id = parts[0].trim();
+                        // Gabungkan sisa parts jika nama mengandung koma (meskipun idealnya CSV di-quote)
+                        const nama = parts.slice(1).join(',').trim(); 
+                        
+                        if (id && nama) {
+                            santriData[id] = nama;
+                        }
+                    }
+                }
+                console.log(`Data santri berhasil dimuat: ${Object.keys(santriData).length} data.`);
+            } catch (error) {
+                console.error('Gagal mengambil data santri:', error);
+                // Tampilkan error di UI jika perlu
+                showStatusMessage('Gagal memuat data santri. Cek koneksi internet.', 'error');
+            }
+        }
+
+        /**
+         * Fungsi untuk menangani proses login
+         * (CATATAN: Ini adalah login sisi klien (dummy) dan TIDAK AMAN untuk produksi)
+         * Ganti dengan sistem otentikasi nyata (misal: Firebase Auth, dll)
+         */
+        function handleLogin(event) {
+            event.preventDefault();
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+
+            // Simulasi login (ganti dengan logic sebenarnya)
+            // Di sini kita anggap 'guru' dan 'lido2025' adalah kredensialnya
+            if (username === 'guru' && password === 'lido2025') {
+                loginError.classList.add('hidden');
+                console.log('Login berhasil');
+                showPage('dashboardPage');
+            } else {
+                console.log('Login gagal');
+                loginError.classList.remove('hidden');
+            }
+        }
+        
+        /**
+         * Fungsi untuk menangani proses absensi
+         */
+        function handleAbsen(event) {
+            event.preventDefault();
+            const id = idSantriInput.value.trim();
+            
+            if (!id) {
+                showStatusMessage('ID Santri tidak boleh kosong.', 'warn');
+                return;
+            }
+
+            // Cari nama santri berdasarkan ID
+            const namaSantri = santriData[id];
+
+            if (namaSantri) {
+                // Jika ID ditemukan
+                showStatusMessage(`Berhasil: ${namaSantri}`, 'success');
+                // Dapatkan waktu string saat itu juga
+                const timeString = new Date().toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                
+                // 1. Catat ke Log UI
+                logAbsensiUI(id, namaSantri, timeString);
+                
+                // 2. Kirim ke Google Sheet (via Apps Script)
+                simpanKeSpreadsheet(id, namaSantri, timeString);
+
+            } else {
+                // Jika ID tidak ditemukan
+                showStatusMessage(`ID Santri "${id}" tidak ditemukan.`, 'error');
+            }
+
+            // Kosongkan input dan fokus kembali
+            idSantriInput.value = '';
+            idSantriInput.focus();
+        }
+
+        /**
+         * Menampilkan pesan status di dashboard
+         * @param {string} message - Pesan yang ingin ditampilkan
+         * @param {string} type - 'success', 'error', 'warn', atau 'info'
+         */
+        function showStatusMessage(message, type = 'info') {
+            statusMessage.innerHTML = ''; // Kosongkan dulu
+            const p = document.createElement('p');
+            p.textContent = message;
+
+            // Hapus kelas warna sebelumnya
+            statusMessage.classList.remove('bg-green-100', 'text-green-800', 'bg-red-100', 'text-red-800', 'bg-yellow-100', 'text-yellow-800', 'bg-blue-100', 'text-blue-700', 'text-gray-500');
+
+            if (type === 'success') {
+                statusMessage.classList.add('bg-green-100', 'text-green-800');
+                p.className = 'text-2xl font-bold';
+            } else if (type === 'error') {
+                statusMessage.classList.add('bg-red-100', 'text-red-800');
+                p.className = 'text-lg font-semibold';
+            } else if (type === 'warn') {
+                statusMessage.classList.add('bg-yellow-100', 'text-yellow-800');
+                p.className = 'text-lg font-semibold';
+            } else {
+                statusMessage.classList.add('bg-blue-100', 'text-blue-700');
+                p.className = 'text-lg';
+            }
+            
+            statusMessage.appendChild(p);
+
+            // Hapus pesan setelah beberapa detik (kecuali pesan sukses)
+            if (type !== 'success') {
+                setTimeout(() => {
+                    if (statusMessage.contains(p)) {
+                         showStatusMessage('Menunggu ID Santri...', 'info');
+                         statusMessage.classList.add('text-gray-500');
+                    }
+                }, 4000);
+            }
+        }
+        
+        /**
+         * Mencatat absensi ke UI (LOG_MAKAN_SANTRI)
+         * @param {string} id
+         * @param {string} nama
+         * @param {string} timeString - Waktu absen
+         */
+        function logAbsensiUI(id, nama, timeString) {
+            // Hapus pesan "Belum ada data" jika ini log pertama
+            if (logPertama) {
+                logContainer.innerHTML = '';
+                logPertama = false;
+            }
+            
+            const logEntry = document.createElement('div');
+            logEntry.className = 'bg-gray-700 p-3 rounded-lg animate-pulse'; // Efek pulse sementara
+            logEntry.innerHTML = `
+                <p class="font-mono text-sm"><span class="text-teal-300">[${timeString}]</span></p>
+                <p class="font-semibold text-white">${nama}</p>
+                <p class="font-mono text-xs text-gray-400">ID: ${id}</p>
+            `;
+            
+            // Tambahkan ke atas log
+            logContainer.prepend(logEntry);
+            
+            // Hapus efek pulse setelah animasi singkat
+            setTimeout(() => {
+                logEntry.classList.remove('animate-pulse');
+            }, 500);
+        }
+
+        /**
+         * --- FUNGSI BARU ---
+         * Mengirim data absensi ke Google Apps Script (yang akan menyimpannya ke Sheet)
+         * @param {string} id
+         * @param {string} nama
+         * @param {string} waktu
+         */
+        async function simpanKeSpreadsheet(id, nama, waktu) {
+            if (!googleAppScriptURL) {
+                console.warn('PERINGATAN: googleAppScriptURL belum diatur. Data tidak disimpan ke Spreadsheet.');
+                return;
+            }
+
+            // Gunakan FormData untuk mengirim data (metode POST)
+            const formData = new FormData();
+            formData.append('id', id);
+            formData.append('nama', nama);
+            formData.append('waktu', waktu);
+
+            try {
+                const response = await fetch(googleAppScriptURL, {
+                    method: 'POST',
+                    body: formData,
+                });
+                
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    console.log('Data berhasil disimpan ke Google Sheet.');
+                } else {
+                    console.error('Gagal menyimpan ke Google Sheet:', result.message);
+                }
+            } catch (error) {
+                console.error('Error saat mengirim data ke Apps Script:', error);
+                // Tampilkan pesan di UI jika perlu, tapi jangan ganggu alur absensi
+                // showStatusMessage('Gagal koneksi ke server log.', 'error');
+            }
+        }
+
+
+        /**
+         * Fungsi untuk Logout
+         */
+        function handleLogout() {
+            // Reset form dan tampilkan halaman login
+            loginForm.reset();
+            loginError.classList.add('hidden');
+            showPage('loginPage');
+            // Mungkin perlu membersihkan log atau data sesi lainnya di sini
+            console.log('Logout berhasil');
+        }
+
+        // ======================== Inisialisasi Aplikasi ========================
+        document.addEventListener('DOMContentLoaded', () => {
+            // Tambahkan event listener
+            loginForm.addEventListener('submit', handleLogin);
+            absenForm.addEventListener('submit', handleAbsen);
+            logoutButton.addEventListener('click', handleLogout);
+
+            // Tampilkan halaman login saat pertama kali dimuat
+            showPage('loginPage');
+
+            // Mulai update waktu
+            updateTime();
+            setInterval(updateTime, 1000); // Update setiap detik
+
+            // Mulai mengambil data santri
+            fetchSantriData();
+        });
+
+    </script>
+</body>
+</html>
